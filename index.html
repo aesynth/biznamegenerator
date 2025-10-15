@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Name Generator App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+ body { font-family: Arial, sans-serif; background:#1a1a1a; color:#fff; padding:20px; display:flex; flex-direction:column; align-items:center; min-height:100vh; }
+ button { padding:12px 16px; margin:8px 0; width:100%; max-width:320px; font-size:1em; border-radius:10px; border:none; box-shadow:0 2px 5px rgba(0,0,0,0.4); background:#333; color:#fff; }
+ #output { margin-top:20px; width:100%; max-width:360px; word-wrap:break-word; text-align:center; font-size:1.5em; cursor:pointer; padding:20px; background:#222; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.5); }
+ h1 { text-align:center; font-size:1.6em; margin-bottom:10px; }
+ .favorites { margin-top:20px; width:100%; max-width:360px; }
+ .fav-item { display:flex; justify-content:space-between; background:#2a2a2a; padding:8px 12px; border-radius:8px; margin-top:6px; font-size:1em; }
+ .actions { display:flex; gap:6px; }
+ .small-btn { padding:6px 10px; font-size:0.9em; border-radius:6px; background:#444; }
+ @media (max-width:600px) {
+   body { padding:10px; }
+   h1 { font-size:1.3em; }
+   #output { font-size:1.3em; }
+ }
+</style>
+</head>
+<body>
+<h1>Name Generator</h1>
+<p>Tap the word to generate a new one.</p>
+<div id="output">Tap to generate</div>
+<button id="favoriteBtn">Add to Favorites</button>
+<div class="favorites" id="favorites"></div>
+<script>
+const realWords = ["apple","bread","crown","dream","eagle","flame","glove","heart","ivory","jelly","knock","lemon","magic","night","ocean","pearl","queen","river","stone","tiger","urban","vivid","whale","xenon","youth","zebra"]; 
+const filteredReal = realWords.filter(w => w.length <= 5);
+let history = [];
+let currentName = '';
+let favorites = [];
+
+function isPhoneticallyValid(word) {
+  return /[aeiou]/.test(word);
+}
+
+function makeFakeWord() {
+  const letters = "abcdefghijklmnopqrstuvwxyz";
+  let length = Math.floor(Math.random()*5)+1;
+  let w = "";
+  for(let i=0;i<length;i++){
+    w += letters[Math.floor(Math.random()*letters.length)];
+  }
+  if(!isPhoneticallyValid(w)) return makeFakeWord();
+  return w;
+}
+
+async function isNameTaken(name) {
+  return false;
+}
+
+async function generateName() {
+  let name;
+  while(true) {
+    const useReal = Math.random() < 0.7;
+    if(useReal && filteredReal.length>0) {
+      name = filteredReal[Math.floor(Math.random()*filteredReal.length)];
+    } else {
+      name = makeFakeWord();
+    }
+    name = name.toLowerCase();
+    if(history.includes(name)) continue;
+    const taken = await isNameTaken(name);
+    if(!taken) break;
+  }
+  currentName = name;
+  history.push(name);
+  document.getElementById('output').innerText = name;
+}
+
+document.getElementById('output').onclick = generateName;
+document.getElementById('favoriteBtn').onclick = () => {
+  if(currentName && !favorites.includes(currentName)) {
+    favorites.push(currentName);
+    renderFavorites();
+  }
+};
+
+function renderFavorites() {
+  const favDiv = document.getElementById('favorites');
+  favDiv.innerHTML = '';
+  favorites.forEach((name, index) => {
+    const div = document.createElement('div');
+    div.className = 'fav-item';
+    div.innerHTML = `<span>${name}</span><div class="actions"><button class='small-btn' onclick="copyName('${name}')">Copy</button><button class='small-btn' onclick="removeFav(${index})">X</button></div>`;
+    favDiv.appendChild(div);
+  });
+}
+
+function copyName(name) {
+  navigator.clipboard.writeText(name);
+}
+
+function removeFav(i) {
+  favorites.splice(i,1);
+  renderFavorites();
+}
+</script>
+</body>
+</html>
